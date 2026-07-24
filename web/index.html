@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>University Enrollment Dashboard & Concurrency Sim</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0d0f14;
+            --card-bg: rgba(22, 28, 45, 0.4);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --primary: #4f46e5;
+            --primary-glow: rgba(79, 70, 229, 0.4);
+            --success: #10b981;
+            --success-glow: rgba(16, 185, 129, 0.4);
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.4);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(at 10% 20%, rgba(79, 70, 229, 0.15) 0px, transparent 50%),
+                radial-gradient(at 90% 80%, rgba(16, 185, 129, 0.1) 0px, transparent 50%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        header h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #a78bfa, #818cf8, #34d399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: -1px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 900px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 2rem;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.75rem;
+        }
+
+        /* --- CLI Simulator Styles --- */
+        .console {
+            background-color: #05070a;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 1.5rem;
+            font-family: 'Space Grotesk', monospace;
+            height: 350px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+        }
+
+        .console-line {
+            line-height: 1.4;
+            font-size: 0.95rem;
+        }
+
+        .system-msg { color: #818cf8; }
+        .success-msg { color: var(--success); }
+        .danger-msg { color: var(--danger); }
+        .input-msg { color: #f3f4f6; }
+        .user-prompt { color: #f59e0b; font-weight: bold; }
+
+        .console-actions {
+            margin-top: 1rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            padding: 0.75rem 1.5rem;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px var(--primary-glow);
+            text-align: center;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.6);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #059669);
+            box-shadow: 0 4px 15px var(--success-glow);
+        }
+
+        .btn-success:hover {
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6);
+        }
+
+        /* --- Concurrency Visualizer Styles --- */
+        .sim-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-grow: 1;
+            position: relative;
+            height: 350px;
+        }
+
+        .course-node {
+            background: rgba(79, 70, 229, 0.15);
+            border: 3px dashed var(--primary);
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 0 20px var(--primary-glow);
+            z-index: 10;
+            transition: all 0.5s ease;
+        }
+
+        .course-node.full {
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.15);
+            box-shadow: 0 0 35px var(--success-glow);
+        }
+
+        .course-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #fff;
+        }
+
+        .course-seats {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .student-container {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .student-node {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #1f2937;
+            border: 2px solid var(--text-muted);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: 600;
+            font-size: 0.85rem;
+            position: absolute;
+            transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+            z-index: 5;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        .student-node.enrolled {
+            background: var(--success);
+            border-color: #fff;
+            box-shadow: 0 0 15px var(--success-glow);
+            color: #000;
+        }
+
+        .student-node.blocked {
+            background: var(--danger);
+            border-color: #fff;
+            box-shadow: 0 0 15px var(--danger-glow);
+            color: #fff;
+        }
+
+        /* Positions for the 5 students surrounding the course */
+        #stud0 { top: 15%; left: 5%; }
+        #stud1 { top: 15%; right: 5%; }
+        #stud2 { bottom: 15%; left: 5%; }
+        #stud3 { bottom: 15%; right: 5%; }
+        #stud4 { bottom: 2%; left: 42%; }
+
+        svg.connections {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        line.connection-path {
+            stroke: rgba(255,255,255,0.08);
+            stroke-width: 2;
+            stroke-dasharray: 5 5;
+            transition: all 0.5s ease;
+        }
+
+        line.connection-path.active {
+            stroke: var(--primary);
+            stroke-width: 3;
+            stroke-dasharray: 0;
+            animation: dash 1.5s linear infinite;
+        }
+
+        line.connection-path.success {
+            stroke: var(--success);
+            stroke-width: 3;
+        }
+
+        line.connection-path.fail {
+            stroke: var(--danger);
+            stroke-width: 3;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>University Registry & Concurrent Enrollment Simulation</h1>
+        <p>A demonstration of Multi-threaded Synchronization & File-based Persistence in Java</p>
+    </header>
+
+    <div class="container">
+        <!-- Card 1: Console CLI Simulator -->
+        <div class="card">
+            <h2>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #818cf8;"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                Interactive CLI Console
+            </h2>
+            <div class="console" id="console">
+                <div class="console-line system-msg">=========================================</div>
+                <div class="console-line system-msg">   UNIVERSITY REGISTRY SYSTEM STARTUP    </div>
+                <div class="console-line system-msg">=========================================</div>
+                <div class="console-line system-msg">Loaded 1 students and 1 courses from database.</div>
+                <div class="console-line input-msg"><span class="user-prompt">User:</span> View All Students</div>
+                <div class="console-line success-msg">---------------------------------</div>
+                <div class="console-line success-msg">ID: 101</div>
+                <div class="console-line success-msg">Name: Rohan</div>
+                <div class="console-line success-msg">Email: rohan@example.com</div>
+                <div class="console-line success-msg">CGPA: 8.5</div>
+                <div class="console-line success-msg">---------------------------------</div>
+            </div>
+            <div class="console-actions">
+                <button class="btn" onclick="cliRegister()">1. Add Student</button>
+                <button class="btn" onclick="cliEnroll()">2. Enroll Student</button>
+            </div>
+        </div>
+
+        <!-- Card 2: Concurrency Visualizer -->
+        <div class="card">
+            <h2>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #10b981;"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3z"></path><path d="M6 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3z"></path></svg>
+                Concurrency Visualizer
+            </h2>
+            <div class="sim-container" id="sim-container">
+                <svg class="connections" id="connections-svg">
+                    <line id="path0" class="connection-path" x1="60" y1="90" x2="270" y2="175"></line>
+                    <line id="path1" class="connection-path" x1="480" y1="90" x2="270" y2="175"></line>
+                    <line id="path2" class="connection-path" x1="60" y1="260" x2="270" y2="175"></line>
+                    <line id="path3" class="connection-path" x1="480" y1="260" x2="270" y2="175"></line>
+                    <line id="path4" class="connection-path" x1="270" y1="310" x2="270" y2="175"></line>
+                </svg>
+
+                <div class="student-container">
+                    <div class="student-node" id="stud0">Alice</div>
+                    <div class="student-node" id="stud1">Bob</div>
+                    <div class="student-node" id="stud2">Charlie</div>
+                    <div class="student-node" id="stud3">David</div>
+                    <div class="student-node" id="stud4">Ethan</div>
+                </div>
+
+                <div class="course-node" id="course-node">
+                    <div class="course-title">CS-501</div>
+                    <div class="course-seats" id="seats-text">Seats: 0/2</div>
+                </div>
+            </div>
+            <div class="console-actions">
+                <button class="btn btn-success" id="sim-btn" onclick="startConcurrencySim()" style="grid-column: span 2;">
+                    Run Concurrent Simulation
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const consoleEl = document.getElementById('console');
+        const seatsText = document.getElementById('seats-text');
+        const courseNode = document.getElementById('course-node');
+        const simBtn = document.getElementById('sim-btn');
+
+        function appendLine(text, type = 'system-msg') {
+            const line = document.createElement('div');
+            line.className = 'console-line ' + type;
+            line.innerText = text;
+            consoleEl.appendChild(line);
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        function cliRegister() {
+            appendLine("User: Register a New Student", "input-msg");
+            appendLine("--- Register Student ---", "system-msg");
+            appendLine("Enter Student ID: 102", "system-msg");
+            appendLine("Enter Name: Priya", "system-msg");
+            appendLine("Enter Email: priya@university.com", "system-msg");
+            appendLine("Enter CGPA: 8.5", "system-msg");
+            appendLine("SUCCESS: Student Priya registered and saved to students.csv.", "success-msg");
+        }
+
+        function cliEnroll() {
+            appendLine("User: Enroll Student in a Course", "input-msg");
+            appendLine("--- Enroll Student ---", "system-msg");
+            appendLine("Enter Student ID: 102", "system-msg");
+            appendLine("Enter Course Code: CS101", "system-msg");
+            appendLine("SUCCESS: Priya successfully enrolled in Intro to CS (2/5).", "success-msg");
+        }
+
+        function startConcurrencySim() {
+            // Reset state
+            seatsText.innerText = "Seats: 0/2";
+            courseNode.classList.remove('full');
+            simBtn.disabled = true;
+            simBtn.innerText = "Simulating concurrent threads...";
+            
+            const students = [
+                { id: 0, name: "Alice", delay: 300, success: true },
+                { id: 4, name: "Ethan", delay: 500, success: true },
+                { id: 1, name: "Bob", delay: 900, success: false },
+                { id: 2, name: "Charlie", delay: 1100, success: false },
+                { id: 3, name: "David", delay: 1300, success: false }
+            ];
+
+            // Reset nodes
+            for (let i = 0; i < 5; i++) {
+                const node = document.getElementById('stud' + i);
+                node.classList.remove('enrolled', 'blocked');
+                const path = document.getElementById('path' + i);
+                path.className = 'connection-path';
+            }
+
+            appendLine("User: Run Concurrent Enrollment Simulation", "input-msg");
+            appendLine("--- Starting Concurrent Enrollment Simulation ---", "system-msg");
+            appendLine("Creating CS-501 (Advanced Algorithms) with Max 2 seats.", "system-msg");
+            appendLine("Launching 5 student threads simultaneously...", "system-msg");
+
+            // Recalculate coordinates dynamically in case browser loads differently
+            setTimeout(() => {
+                const courseRect = courseNode.getBoundingClientRect();
+                const containerRect = document.getElementById('sim-container').getBoundingClientRect();
+                const cx = (courseRect.left + courseRect.width/2) - containerRect.left;
+                const cy = (courseRect.top + courseRect.height/2) - containerRect.top;
+
+                for (let i = 0; i < 5; i++) {
+                    const studNode = document.getElementById('stud' + i);
+                    const rect = studNode.getBoundingClientRect();
+                    const x = (rect.left + rect.width/2) - containerRect.left;
+                    const y = (rect.top + rect.height/2) - containerRect.top;
+                    
+                    const path = document.getElementById('path' + i);
+                    path.setAttribute('x1', x);
+                    path.setAttribute('y1', y);
+                    path.setAttribute('x2', cx);
+                    path.setAttribute('y2', cy);
+                }
+            }, 50);
+
+            let filledSeats = 0;
+
+            students.forEach((student) => {
+                // Step 1: Thread sends request
+                setTimeout(() => {
+                    const path = document.getElementById('path' + student.id);
+                    path.classList.add('active');
+                    appendLine(student.name + " is sending enrollment request...", "system-msg");
+                }, student.delay - 200);
+
+                // Step 2: Request processed by synchronized lock
+                setTimeout(() => {
+                    const path = document.getElementById('path' + student.id);
+                    const node = document.getElementById('stud' + student.id);
+                    
+                    path.classList.remove('active');
+                    if (student.success) {
+                        filledSeats++;
+                        seatsText.innerText = "Seats: " + filledSeats + "/2";
+                        node.classList.add('enrolled');
+                        path.classList.add('success');
+                        appendLine("SUCCESS: " + student.name + " enrolled in Advanced Algorithms (" + filledSeats + "/2)", "success-msg");
+                        if (filledSeats === 2) {
+                            courseNode.classList.add('full');
+                        }
+                    } else {
+                        node.classList.add('blocked');
+                        path.classList.add('fail');
+                        appendLine("FAILED: " + student.name + " could not enroll. Course is FULL!", "danger-msg");
+                    }
+                }, student.delay);
+            });
+
+            // End simulation
+            setTimeout(() => {
+                appendLine("--- Simulation Complete ---", "system-msg");
+                appendLine("Final Seats Filled: 2/2", "system-msg");
+                appendLine("Thread synchronization successfully prevented overbooking.", "success-msg");
+                simBtn.disabled = false;
+                simBtn.innerText = "Run Concurrent Simulation";
+            }, 1800);
+        }
+
+        // Initialize connection coordinates
+        window.addEventListener('load', () => {
+            // Trigger layout recalculation
+            setTimeout(() => {
+                startConcurrencySim();
+            }, 500);
+        });
+    </script>
+</body>
+</html>

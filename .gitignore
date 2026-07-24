@@ -1,0 +1,15 @@
+# JDK binary
+jdk-21.0.11+10/
+
+# Compiled Java bytecode
+*.class
+
+# Simulated CSV database files
+*.csv
+
+# System temporary files and media recordings
+.system_generated/
+.tempmediaStorage/
+browser/
+*.webp
+*.png

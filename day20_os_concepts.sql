@@ -1,0 +1,31 @@
+-- day20_os_concepts.sql
+-- Operating Systems Reference: Deadlocks & Virtual Memory
+
+-- ===================================================
+-- 1. DEADLOCKS & DEADLOCK PREVENTION
+-- ===================================================
+-- A Deadlock occurs when two or more threads are blocked forever, 
+-- each waiting for a resource held by the other.
+--
+-- The 4 Necessary Conditions:
+-- 1. Mutual Exclusion: Resource can only be held by one thread at a time.
+-- 2. Hold and Wait: Thread holds a resource while waiting for another.
+-- 3. No Preemption: Resources cannot be forcibly taken away.
+-- 4. Circular Wait: A closed ring of dependencies exists.
+--
+-- Prevention Strategy (Lock Ordering):
+-- Enforce a strict global lock acquisition order across all threads (e.g., Always Lock A before Lock B).
+-- This breaks the Circular Wait condition, making deadlocks impossible.
+
+
+-- ===================================================
+-- 2. VIRTUAL MEMORY & THRASHING
+-- ===================================================
+-- Virtual Memory: Tricks processes into seeing a large, contiguous RAM space.
+-- Paging: Memory is split into fixed-size Pages (Virtual) and Frames (Physical RAM).
+-- Page Fault: Occurs when a process accesses a page that was swapped out to Disk/SSD.
+-- Swapping: Moving inactive memory pages between RAM and Disk to free physical RAM.
+--
+-- Thrashing:
+-- Occurs when physical RAM is severely insufficient. The OS spends >99% of CPU cycles 
+-- constantly swapping pages back and forth between RAM and Disk, freezing system performance.
