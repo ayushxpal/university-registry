@@ -13,3 +13,14 @@ jdk-21.0.11+10/
 browser/
 *.webp
 *.png
+
+# Maven binaries and configurations
+apache-maven-3.9.6/
+.vscode/
+.idea/
+
+# Spring Boot target outputs
+university-api/target/
+university-api/data/
+*.mv.db
+*.trace.db
